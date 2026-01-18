@@ -1,20 +1,23 @@
 # syntax=docker/dockerfile:1.5
-ARG WHISPER_BASE=python:3.10-slim
+# FIX für Hash Sum Mismatch auf macOS ARM64 (Docker Desktop)
+ARG WHISPER_BASE=python:3.10-slim-bookworm
 FROM ${WHISPER_BASE}
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && \
+# FIX für Hash Sum Mismatch auf macOS ARM64 (Docker Desktop)
+RUN echo 'Acquire::http::Pipeline-Depth "0";' > /etc/apt/apt.conf.d/99fixhash && \
+    echo 'Acquire::http::No-Cache "true";' >> /etc/apt/apt.conf.d/99fixhash && \
+    echo 'Acquire::BrokenProxy "true";' >> /etc/apt/apt.conf.d/99fixhash && \
+    echo 'Acquire::Retries "3";' >> /etc/apt/apt.conf.d/99fixhash
+
+RUN rm -rf /var/lib/apt/lists/* && apt-get clean && \
+    apt-get update && \
     apt-get install -y --no-install-recommends \
-    build-essential \
-    ca-certificates \
-    curl \
-    && if ! command -v python3 >/dev/null 2>&1; then \
-        apt-get install -y --no-install-recommends python3 python3-pip; \
-    fi \
-    && if ! command -v pip3 >/dev/null 2>&1; then \
-        apt-get install -y --no-install-recommends python3-pip; \
-    fi \
+        build-essential \
+        ca-certificates \
+        curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=cache,target=/root/.cache/pip \

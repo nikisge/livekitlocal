@@ -21,11 +21,18 @@ RUN adduser \
     --uid "${UID}" \
     appuser
 
+# FIX für Hash Sum Mismatch auf macOS ARM64 (Docker Desktop)
+RUN echo 'Acquire::http::Pipeline-Depth "0";' > /etc/apt/apt.conf.d/99fixhash && \
+    echo 'Acquire::http::No-Cache "true";' >> /etc/apt/apt.conf.d/99fixhash && \
+    echo 'Acquire::BrokenProxy "true";' >> /etc/apt/apt.conf.d/99fixhash && \
+    echo 'Acquire::Retries "3";' >> /etc/apt/apt.conf.d/99fixhash
+
 # Install build dependencies required for Python packages with native extensions
 # gcc: C compiler needed for building Python packages with C extensions
 # python3-dev: Python development headers needed for compilation
 # We clean up the apt cache after installation to keep the image size down
-RUN apt-get update && apt-get install -y \
+RUN rm -rf /var/lib/apt/lists/* && apt-get clean && \
+    apt-get update && apt-get install -y \
     gcc \
     g++ \
     libglib2.0-0 \
